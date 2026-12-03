@@ -61,3 +61,9 @@ Os comandos no Proxmox e o boot de teste ainda estão pendentes. Nenhuma configu
 
 - [Referência oficial do comando qm](https://github.com/proxmox/pve-docs/blob/master/generated/qm.1-synopsis.adoc)
 - [Cloud-init 25.1, opções de limpeza](https://docs.cloud-init.io/en/25.1/reference/cli.html#clean)
+
+#### Checkpoint dos VMIDs 9000 e 9001
+
+A identidade SSH do nó Proxmox foi validada. O nó recusou a chave dedicada para `root`; o acesso administrativo ainda depende de autorizar o arquivo público já presente no nó. A disponibilidade dos IDs 9000 e 9001, o espaço e o backup recuperável continuam pendentes de verificação. A VM 100 permanece preservada; nenhuma operação de clonagem foi executada.
+
+Após liberar o acesso e confirmar os pré-requisitos, use 9000 como template e 9001 como clone de teste, apenas se os dois IDs estiverem livres. No console do clone 9000, o comando aprovado para a limpeza antes do desligamento definitivo é `cloud-init clean --logs --machine-id`. Mantenha as bridges existentes e a verificação estrita de SSH. Compare hostname, IP, MAC, machine-id e chave de host do 9001 com os da VM 100, além de verificar Cloud-init e `ansible.builtin.ping`.
