@@ -1,0 +1,63 @@
+# OpsCenter
+
+Os endereços em 192.0.2.0/24 são exemplos de documentação. Use os valores do seu laboratório no inventário local.
+
+Workspace local para documentar e praticar Linux Engineering, DevOps e SRE no laboratório pessoal.
+
+| Caminho | Uso previsto |
+| --- | --- |
+| `ansible/inventories/lab/` | Inventário do laboratório |
+| `ansible/playbooks/` | Playbooks do Ansible |
+| `ansible/roles/` | Papéis reutilizáveis do Ansible |
+| `proxmox/` | Materiais sobre a administração do Proxmox |
+| `cloud-init/` | Configurações de inicialização de VMs |
+| `scripts/` | Scripts de automação |
+| `docs/` | Documentação, decisões e procedimentos |
+| `reports/` | Relatórios de validação e diagnóstico |
+
+Consulte [AGENTS.md](AGENTS.md) antes de propor alterações. Registre detalhes de arquitetura quando forem confirmados.
+
+## Ansible no laboratório
+
+Na raiz do workspace, crie o ambiente com um Python 3.13 compatível. Neste Mac foi usado o Python 3.13.5 já disponível. O arquivo `requirements.txt` fixa a versão do Ansible.
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/ansible-inventory --graph
+.venv/bin/ansible debian-limpo -m ansible.builtin.ping
+```
+
+Se o Python 3.13 estiver fora do `PATH`, use o caminho absoluto do interpretador no primeiro comando.
+
+O inventário associa o alias `debian-limpo` a `usuario-lab@192.0.2.10`. A conexão usa a configuração, a identidade e o arquivo de chaves de host em `.ssh/` do workspace, com verificação estrita. O módulo `ansible.builtin.ping` verifica a autenticação SSH e a execução de Python no servidor. O resultado esperado é `pong`.
+
+- [Instalação do Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html)
+- [Matriz de compatibilidade do ansible-core](https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix)
+
+## Checkpoint do Curso Linux Eng
+
+**Etapa atual** — preparação do template Debian 13 no Proxmox.
+
+**Base validada** — SSH dedicado com verificação estrita e Ansible operacional. O último teste em `debian-limpo` (`usuario-lab@192.0.2.10`) retornou `pong` e `changed: false`. O sistema informou hostname `debian`, Debian 13 e Python 3.13.5. Naquele diagnóstico, o QEMU Guest Agent estava instalado e inativo, e o cloud-init estava ausente.
+
+**Próximo passo** — identificar no Proxmox a VM candidata e registrar a versão do Proxmox VE, o nó, o VMID, o armazenamento, a bridge, a opção QEMU Guest Agent, a presença de unidade Cloud-Init e o ponto de recuperação disponível. A conversão em template ainda não foi iniciada neste checkpoint.
+
+Referência para a revisão técnica: [Guia oficial do Proxmox VE, seção Cloud-Init](https://pve.proxmox.com/pve-docs/pve-admin-guide.pdf#page=236).
+
+### VM 100 validada e procedimento do template
+
+O diagnóstico por SSH confirmou `debian-limpo`, Debian 13, Python 3.13.5 e acesso como `usuario-lab`. O Cloud-init terminou sem erros e usou NoCloud em `/dev/sr0`. SSH e QEMU Guest Agent estão ativos, com o canal virtio presente. O IPv4 e a rota padrão vieram por DHCP, o DNS resolveu `deb.debian.org` e o locale do sistema é `pt_BR.UTF-8`. `sudo -n -l` confirmou a consulta da política de `usuario-lab` sem executar um comando privilegiado. A chave de host foi atualizada apenas no `.ssh/known_hosts` local após confronto com a impressão digital confirmada pelo console do Proxmox.
+
+#### Passos no Proxmox após aprovação
+
+1. No nó da VM 100, confira `pveversion`, `qm config 100`, `qm status 100` e `qm guest cmd 100 ping`. Verifique espaço no armazenamento e confirme um backup recuperável. Defina `BASE` e `TESTE` como VMIDs livres e distintos de 100. Preserve a bridge existente.
+2. Crie um clone completo com `qm clone 100 "$BASE" --full 1 --name debian13-opscenter-base`. Se o Proxmox exigir desligamento da VM 100, pare e avalie restaurar um backup para outro VMID. No clone, confirme o disco de boot, a unidade Cloud-Init e uma MAC diferente da original. Configure somente o convidado com `qm set "$BASE" --onboot 0 --agent enabled=1 --ciuser usuario-lab --ipconfig0 ip=dhcp`. Confira se dados Cloud-init personalizados herdados substituem DHCP, hostname ou chaves antes de iniciar.
+3. Inicie o clone de preparação com `qm start "$BASE"` e use seu console para revisar chaves autorizadas, credenciais e dados específicos da instância. Remova do clone apenas o que for confirmado como impróprio para a imagem. Confira se a geração de novas chaves de host pelo Cloud-init está habilitada. Ainda no console do clone, com autorização administrativa, execute `cloud-init clean --logs --machine-id --seed` e desligue-o com `systemctl poweroff`. No Proxmox, confirme `qm status "$BASE"` como parado e então execute `qm template "$BASE"`. O clone preparado não deve voltar a iniciar antes da conversão.
+4. Crie o teste com `qm clone "$BASE" "$TESTE" --full 1 --name debian13-opscenter-teste`. Antes de ligar, use `qm set "$TESTE" --onboot 0 --ciuser usuario-lab --ipconfig0 ip=dhcp --sshkeys "$CHAVE_PUBLICA"`, com `CHAVE_PUBLICA` apontando para um arquivo `.pub` aprovado no nó. Revise com `qm config "$TESTE"` e inicie com `qm start "$TESTE"`. Confirme o agente com `qm guest cmd "$TESTE" ping`.
+5. No console do teste, confirme `cloud-init status --wait --long` sem erros, hostname próprio, IP DHCP distinto de `192.0.2.10`, DNS funcional, `machine-id` diferente e uma chave SSH de host nova. Obtenha a chave pública de host pelo console, cadastre-a numa entrada exclusiva do teste e só então use SSH estrito e `ansible.builtin.ping` com um inventário temporário para esse clone. O teste deve retornar `pong`, com `changed: false`. Se falhar, mantenha os clones isolados e revise a causa. Desligamento, descarte ou nova tentativa ocorrem apenas nos VMIDs novos e com aprovação.
+
+Os comandos no Proxmox e o boot de teste ainda estão pendentes. Nenhuma configuração da VM 100 ou da rede do Proxmox foi alterada nesta validação.
+
+- [Referência oficial do comando qm](https://github.com/proxmox/pve-docs/blob/master/generated/qm.1-synopsis.adoc)
+- [Cloud-init 25.1, opções de limpeza](https://docs.cloud-init.io/en/25.1/reference/cli.html#clean)
