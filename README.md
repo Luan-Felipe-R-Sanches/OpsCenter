@@ -1,7 +1,5 @@
 # OpsCenter
 
-Os endereços em 192.0.2.0/24 são exemplos de documentação. Use os valores do seu laboratório no inventário local.
-
 Workspace local para documentar e praticar Linux Engineering, DevOps e SRE no laboratório pessoal.
 
 | Caminho | Uso previsto |
@@ -30,7 +28,7 @@ python3.13 -m venv .venv
 
 Se o Python 3.13 estiver fora do `PATH`, use o caminho absoluto do interpretador no primeiro comando.
 
-O inventário associa o alias `debian-limpo` a `usuario-lab@192.0.2.10`. A conexão usa a configuração, a identidade e o arquivo de chaves de host em `.ssh/` do workspace, com verificação estrita. O módulo `ansible.builtin.ping` verifica a autenticação SSH e a execução de Python no servidor. O resultado esperado é `pong`.
+O inventário local associa o alias `debian-limpo` ao endereço de administração e ao usuário SSH do laboratório. A conexão usa a configuração, a identidade e o arquivo de chaves de host em `.ssh/` do workspace, com verificação estrita. O módulo `ansible.builtin.ping` verifica a autenticação SSH e a execução de Python no servidor. O resultado esperado é `pong`.
 
 - [Instalação do Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html)
 - [Matriz de compatibilidade do ansible-core](https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix)
@@ -39,7 +37,7 @@ O inventário associa o alias `debian-limpo` a `usuario-lab@192.0.2.10`. A conex
 
 **Etapa atual** — Aula 02, Terraform. O template e o clone de teste do Debian 13 foram validados.
 
-**Base validada** — SSH dedicado com verificação estrita e Ansible operacional. O último teste em `debian-limpo` (`usuario-lab@192.0.2.10`) retornou `pong` e `changed: false`. O sistema informou hostname `debian`, Debian 13 e Python 3.13.5. Naquele diagnóstico, o QEMU Guest Agent estava instalado e inativo, e o cloud-init estava ausente.
+**Base validada** — SSH dedicado com verificação estrita e Ansible operacional. O último teste em `debian-limpo` retornou `pong` e `changed: false`. O sistema informou hostname `debian`, Debian 13 e Python 3.13.5. Naquele diagnóstico, o QEMU Guest Agent estava instalado e inativo, e o cloud-init estava ausente.
 
 **Checkpoint inicial** — identificar no Proxmox a VM candidata e registrar a versão do Proxmox VE, o nó, o VMID, o armazenamento, a bridge, a opção QEMU Guest Agent, a presença de unidade Cloud-Init e o ponto de recuperação disponível. A conversão em template ainda não foi iniciada neste checkpoint.
 
@@ -55,7 +53,7 @@ O diagnóstico por SSH confirmou `debian-limpo`, Debian 13, Python 3.13.5 e aces
 2. Crie um clone completo com `qm clone 100 "$BASE" --full 1 --name debian13-opscenter-base`. Se o Proxmox exigir desligamento da VM 100, pare e avalie restaurar um backup para outro VMID. No clone, confirme o disco de boot, a unidade Cloud-Init e uma MAC diferente da original. Configure somente o convidado com `qm set "$BASE" --onboot 0 --agent enabled=1 --ciuser usuario-lab --ipconfig0 ip=dhcp`. Confira se dados Cloud-init personalizados herdados substituem DHCP, hostname ou chaves antes de iniciar.
 3. Inicie o clone de preparação com `qm start "$BASE"` e use seu console para revisar chaves autorizadas, credenciais e dados específicos da instância. Remova do clone apenas o que for confirmado como impróprio para a imagem. Confira se a geração de novas chaves de host pelo Cloud-init está habilitada. Ainda no console do clone, com autorização administrativa, faça `/var/lib/dbus/machine-id` apontar para `/etc/machine-id` e execute `cloud-init clean --logs --machine-id` e desligue-o com `systemctl poweroff`. No Proxmox, confirme `qm status "$BASE"` como parado e então execute `qm template "$BASE"`. O clone preparado não deve voltar a iniciar antes da conversão.
 4. Crie o teste com `qm clone "$BASE" "$TESTE" --full 1 --name debian13-opscenter-teste`. Antes de ligar, use `qm set "$TESTE" --onboot 0 --ciuser usuario-lab --ipconfig0 ip=dhcp --sshkeys "$CHAVE_PUBLICA"`, com `CHAVE_PUBLICA` apontando para um arquivo `.pub` aprovado no nó. Revise com `qm config "$TESTE"` e inicie com `qm start "$TESTE"`. Confirme o agente com `qm guest cmd "$TESTE" ping`.
-5. No console do teste, confirme `cloud-init status --wait --long` sem erros, hostname próprio, IP DHCP distinto de `192.0.2.10`, DNS funcional, `machine-id` diferente e uma chave SSH de host nova. Obtenha a chave pública de host pelo console, cadastre-a numa entrada exclusiva do teste e só então use SSH estrito e `ansible.builtin.ping` com um inventário temporário para esse clone. O teste deve retornar `pong`, com `changed: false`. Se falhar, mantenha os clones isolados e revise a causa. Desligamento, descarte ou nova tentativa ocorrem apenas nos VMIDs novos e com aprovação.
+5. No console do teste, confirme `cloud-init status --wait --long` sem erros, hostname próprio, IP DHCP distinto do endereço da VM de origem, DNS funcional, `machine-id` diferente e uma chave SSH de host nova. Obtenha a chave pública de host pelo console, cadastre-a numa entrada exclusiva do teste e só então use SSH estrito e `ansible.builtin.ping` com um inventário temporário para esse clone. O teste deve retornar `pong`, com `changed: false`. Se falhar, mantenha os clones isolados e revise a causa. Desligamento, descarte ou nova tentativa ocorrem apenas nos VMIDs novos e com aprovação.
 
 Naquele ponto, os comandos no Proxmox e o boot de teste ainda estavam pendentes. Nenhuma configuração da VM 100 ou da rede do Proxmox foi alterada nesta validação.
 
@@ -76,10 +74,40 @@ Nesse checkpoint intermediário, o template 9000 e o clone 9001 ainda não tinha
 
 #### Resultado final do template e do clone de teste
 
-- **VM 100 `debian-limpo`** — permaneceu em execução, com a configuração preservada. Seu backup em modo snapshot está em `local:backup/<arquivo-do-backup>.vma.zst`. O arquivo foi validado com `zstd -t`, `vma verify` e leitura da configuração arquivada. Não houve teste de restauração.
+- **VM 100 `debian-limpo`** — permaneceu em execução, com a configuração preservada. Seu backup em modo snapshot foi registrado no storage de backup do laboratório. O arquivo foi validado com `zstd -t`, `vma verify` e leitura da configuração arquivada. Não houve teste de restauração.
 - **Template 9000 `template-debian13`** — baseado em clone completo. O primeiro teste revelou reutilização do machine-id por um arquivo regular do D-Bus. A imagem foi corrigida para usar um link a `/etc/machine-id`, executar a limpeza do Cloud-init e regenerar as chaves SSH de host no primeiro boot. Os discos anteriores ficaram desanexados para reversão. A VM 100 e a bridge `vmbr0` foram preservadas.
-- **Clone 9001** — `debian13-opscenter-teste`, IP DHCP `192.0.2.11` na validação e MAC `[MAC omitido]`. O boot a partir do disco-base corrigido produziu machine-id e chave Ed25519 diferentes dos da VM 100. DHCP, DNS, QEMU Guest Agent, SSH estrito e sudo (execução sem senha) foram validados. Cloud-init NoCloud concluiu com aviso de depreciação do campo `user`. O Ansible respondeu `pong` com `changed: false`.
+- **Clone 9001** — `debian13-opscenter-teste`, IP por DHCP e MAC distintos dos da VM de origem. O boot a partir do disco-base corrigido produziu machine-id e chave Ed25519 diferentes dos da VM 100. DHCP, DNS, QEMU Guest Agent, SSH estrito e sudo (execução sem senha) foram validados. Cloud-init NoCloud concluiu com aviso de depreciação do campo `user`. O Ansible respondeu `pong` com `changed: false`.
 - **Checkpoint da Aula 02** — use o template 9000 como origem para modelar um novo clone em Terraform. Revise o que o `terraform plan` pretende criar antes de aplicar. O clone 9001 fica no grupo `lab_test`. Se o DHCP mudar seu IP, atualize a entrada no inventário e a configuração SSH local, mantendo a validação da chave de host.
 
 - [Debian 13, geração do machine-id](https://manpages.debian.org/trixie/systemd/machine-id.5.en.html)
 - [Cloud-init 25.1, estados e avisos](https://docs.cloud-init.io/en/25.1/howto/status.html)
+
+#### Autenticação Terraform no laboratório
+
+A partir da raiz do OpsCenter, carregue o ambiente local da aula:
+
+```sh
+. ./scripts/terraform-env.sh
+terraform version
+```
+
+O script coloca o Terraform local no `PATH` da sessão e carrega `PROXMOX_VE_ENDPOINT` e `PROXMOX_VE_API_TOKEN` de arquivos privados em `secrets/`. O carregador exige os dois arquivos legíveis, com valores preenchidos. O arquivo do token usa modo `0600`. Mantenha o binário, o cache, o segredo, o estado e os planos fora do Git. Para salvar um plano localmente, use a extensão `.tfplan`.
+
+**TLS** — a CA pública foi obtida por SSH com a chave de host validada. O certificado do nó tem o IP usado pela API no SAN, e a cadeia e a validade foram verificadas. O binário macOS do provider `bpg/proxmox` 0.123.1 usa o verificador do sistema. A CA foi adicionada com aprovação apenas ao Keychain de login, com política SSL restrita ao IP da API. Para outros clientes, use a CA pública local se o cliente aceitar um arquivo de confiança próprio.
+
+**Conta e token** — Use uma conta dedicada e um token com expiração e separação de privilégios. Nos exemplos, a conta é `terraform-lab@pve` e o identificador do token é `token-lab`. A tabela exemplifica a configuração validada, sem propagação. Adapte os VMIDs, o storage e a bridge ao seu laboratório. A API confirmou a interseção efetiva.
+
+| Escopo | Privilégios efetivos | Finalidade |
+| --- | --- | --- |
+| `/vms/9000` | `VM.Audit`, `VM.Clone` | Ler e clonar o template |
+| `/vms/9002` | `VM.Allocate`, `VM.Audit`, `VM.Config.Cloudinit`, `VM.Config.Options`, `VM.GuestAgent.Audit`, `VM.PowerMgmt` | Criar e gerenciar o clone da aula, com hardware e rede herdados |
+| `/storage/local-lvm` | `Datastore.Audit`, `Datastore.AllocateSpace` | Ler o storage e alocar espaço |
+| `/sdn/zones/localnetwork/vmbr0` | `SDN.Use` | Usar a bridge existente no clone |
+
+**Validação** — o provider 0.123.1 leu o Proxmox 9.1.1 e o template `9000` em um plano isolado de leitura. A API respondeu com TLS validado para versão, configuração do template, storage e permissões. As leituras de configuração das VMs `100` e `9001` retornaram HTTP 403. O VMID `9002` estava livre. A criação e a configuração da VM ficam para o código do aluno.
+
+**Revogação** — no console ou com uma conta administrativa independente, remova as ACLs dos quatro escopos para o token e execute `pveum user token remove terraform-lab@pve token-lab`. Na sessão local, execute `unset PROXMOX_VE_API_TOKEN PROXMOX_VE_ENDPOINT` e apague a cópia privada do token revogado. Após confirmar acesso administrativo pelo console, foi removida somente a entrada SSH temporária em `/root/.ssh/authorized_keys2`. O teste seguinte confirmou a recusa da chave para root e o acesso do Terraform pela API. O fluxo de clonagem do template usa a API e não depende do SSH root.
+
+- [Provider bpg/proxmox 0.123.1](https://github.com/bpg/terraform-provider-proxmox/blob/v0.123.1/docs/index.md)
+- [Permissões e tokens no Proxmox](https://github.com/proxmox/pve-docs/blob/master/pveum.adoc)
+- [Certificados no Proxmox](https://github.com/proxmox/pve-docs/blob/master/certificate-management.adoc)

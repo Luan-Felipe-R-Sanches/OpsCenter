@@ -47,3 +47,18 @@ __pycache__/
 .venv/
 .cache/
 tmp/
+
+# Terraform local, variáveis sensíveis, planos e estado
+.terraform/
+.terraform.d/
+.terraformrc
+terraform.rc
+*.tfvars
+*.tfvars.json
+*.tfplan
+*.tfplan.*
+tfplan
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
