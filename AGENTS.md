@@ -29,3 +29,16 @@
 - Use cerca de 40% de aprendizado ativo e 60% de automação assistida, ajustando ao domínio do aluno. Explique o conceito e a aplicação profissional, escolha a prática manual e prepare um prompt copiável para a parte delegável.
 - Após a execução, revise o relatório, valide o resultado e o aprendizado, registre o checkpoint e então avance. Reutilize as ferramentas já validadas e considere MCP somente quando houver uma necessidade concreta.
 - Mantenha o OpenBot em Workspace only. O isolamento de escrita não impede a leitura de todos os arquivos externos. Preserve a aprovação específica para operações fora da sandbox, privilégios administrativos e mudanças críticas.
+
+## Portfólio profissional
+
+- Desenvolva o OpsCenter como portfólio de Linux Engineering, DevOps e SRE no GitHub, com infraestrutura on-premises reproduzível. Preserve a arquitetura, os arquivos, os commits e o progresso do curso Linux Eng — OpenBot High-Yield V2. Nunca reescreva o histórico Git.
+- Documente cada implementação relevante à medida que ela evolui. Mantenha o README principal atualizado, escreva em Markdown e use Mermaid quando um diagrama ajudar a explicar a arquitetura ou o fluxo.
+- Registre objetivos, arquitetura, dependências, instalação, comandos essenciais, configurações, decisões arquiteturais, segurança, troubleshooting, testes, rollback, referências oficiais e aprendizados.
+- Priorize automações idempotentes e evidências verificáveis de funcionamento. Separe resultados observados de exemplos e preserve apenas evidências sanitizadas para publicação.
+- Use Conventional Commits em inglês técnico. Mostre o `git diff` antes de cada commit e solicite aprovação para alterações relevantes. Nunca faça push sem autorização.
+- Nunca publique credenciais, tokens, chaves privadas, estados ou planos Terraform sensíveis, inventários reais sensíveis ou informações corporativas. Use exemplos sanitizados e revise o conteúdo destinado ao GitHub.
+- Use Issues, tags e releases para marcos relevantes. Evite estruturas, documentação e processos desnecessários. Mantenha o curso em andamento e configure o GitHub conforme surgir necessidade.
+- Antes da publicação, valide que o aluno compreende a tecnologia, as alterações e seus efeitos.
+
+**Regra de ouro** — Primeiro aprender. Depois executar. Depois automatizar. Depois documentar e versionar.
