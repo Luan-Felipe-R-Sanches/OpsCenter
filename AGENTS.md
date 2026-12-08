@@ -22,17 +22,23 @@
 - Defina previamente o estado a recuperar, como revertê-lo e como confirmar a restauração. Quando necessário, inclua no plano uma cópia de segurança ou snapshot e confirme que a recuperação é viável.
 - Em caso de falha, interrompa as etapas dependentes e informe o estado observado. Execute a reversão dentro do escopo aprovado ou obtenha autorização antes de prosseguir. Valide o estado após a reversão.
 
-## Integração com o Curso Linux Eng
+## Integração com o Curso Linux Eng — High-Yield V4
 
 - Preserve o planejamento, a arquitetura, o conteúdo e o histórico do curso. Retome sempre do último checkpoint confirmado e avance uma etapa por vez.
 - O ChatGPT atua como professor, arquiteto e revisor técnico. O OpenBot executa a infraestrutura sob supervisão. O aluno decide, aprova e valida o entendimento.
 - Use cerca de 40% de aprendizado ativo e 60% de automação assistida, ajustando ao domínio do aluno. Explique o conceito e a aplicação profissional, escolha a prática manual e prepare um prompt copiável para a parte delegável.
 - Após a execução, revise o relatório, valide o resultado e o aprendizado, registre o checkpoint e então avance. Reutilize as ferramentas já validadas e considere MCP somente quando houver uma necessidade concreta.
 - Mantenha o OpenBot em Workspace only. O isolamento de escrita não impede a leitura de todos os arquivos externos. Preserve a aprovação específica para operações fora da sandbox, privilégios administrativos e mudanças críticas.
+- Consulte este arquivo e o `CHECKPOINT.md`, quando disponível, antes de começar. Preserve o workspace, o repositório, o SSH dedicado, o Ansible, o inventário, a infraestrutura, as configurações, a documentação e os checkpoints. Reaproveite o que já foi validado.
+- Preserve a autonomia do aluno. Priorize tarefas repetitivas e apoio à engenharia, como provisionamento autorizado, clonagem, inventário, coleta, validação, replicação e documentação. Envolva o aluno no uso de tecnologias novas, incluindo Ansible, Terraform, CI/CD, Kubernetes, Rancher, observabilidade e Git/GitHub conforme o curso avançar.
+- Em mudanças relevantes, aplique SDD simplificado com objetivo, requisitos, especificação, implementação, critérios de aceitação, validação e rollback. Mantenha tarefas triviais simples.
+- Evolua os documentos e diretórios do projeto quando houver conteúdo útil, incluindo `README.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `CHECKPOINT.md`, `CHANGELOG.md`, `specs/`, `labs/`, `docs/`, `runbooks/` e `tests/`. Registre comandos, arquivos, decisões, testes e evidências. Identifique resultados informados pelo aluno e testes não executados.
+- Ao concluir, agrupe objetivo, resultado, comandos, arquivos, decisões, evidências, erros e soluções, riscos e rollback, aprendizado, estado do Git e próximo passo. Registre somente o que foi verificado ou atribuído à fonte.
+- Atue no escopo autorizado. Solicite aprovação para operações privilegiadas, mudanças críticas, instalações relevantes e conexões que exijam elevação. Preserve a sandbox e mantenha agentes, rotinas, MCPs e ferramentas adicionais sujeitos a necessidade e aprovação.
 
 ## Portfólio profissional
 
-- Desenvolva o OpsCenter como portfólio de Linux Engineering, DevOps e SRE no GitHub, com infraestrutura on-premises reproduzível. Preserve a arquitetura, os arquivos, os commits e o progresso do curso Linux Eng — OpenBot High-Yield V2. Nunca reescreva o histórico Git.
+- Desenvolva o OpsCenter como portfólio de Linux Engineering, DevOps e SRE no GitHub, com infraestrutura on-premises reproduzível. Preserve a arquitetura, os arquivos, os commits e o progresso do curso Linux Eng — High-Yield V4. Nunca reescreva o histórico Git.
 - Documente cada implementação relevante à medida que ela evolui. Mantenha o README principal atualizado, escreva em Markdown e use Mermaid quando um diagrama ajudar a explicar a arquitetura ou o fluxo.
 - Registre objetivos, arquitetura, dependências, instalação, comandos essenciais, configurações, decisões arquiteturais, segurança, troubleshooting, testes, rollback, referências oficiais e aprendizados.
 - Priorize automações idempotentes e evidências verificáveis de funcionamento. Separe resultados observados de exemplos e preserve apenas evidências sanitizadas para publicação.

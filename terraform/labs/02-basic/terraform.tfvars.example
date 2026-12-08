@@ -1,0 +1,5 @@
+# Exemplo didático. Confirme o VMID livre e coberto pela ACL antes do plano.
+vm_name   = "terraform-aula02-exemplo"
+vm_id     = 9002
+cpu_cores = 4
+memory_mb = 2048

@@ -62,3 +62,6 @@ tfplan
 *.tfstate.*
 crash.log
 crash.*.log
+tfplan.*
+*.plan
+*.tfbackend

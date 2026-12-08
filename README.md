@@ -35,7 +35,7 @@ O inventário local associa o alias `debian-limpo` ao endereço de administraç�
 
 ## Checkpoint do Curso Linux Eng
 
-**Etapa atual** — Aula 02, Terraform. O template e o clone de teste do Debian 13 foram validados.
+**Aula 02 — Terraform concluída pelo aluno.** O [checkpoint atual](CHECKPOINT.md) registra a avaliação, as evidências e o ponto de retomada.
 
 **Base validada** — SSH dedicado com verificação estrita e Ansible operacional. O último teste em `debian-limpo` retornou `pong` e `changed: false`. O sistema informou hostname `debian`, Debian 13 e Python 3.13.5. Naquele diagnóstico, o QEMU Guest Agent estava instalado e inativo, e o cloud-init estava ausente.
 
@@ -104,10 +104,41 @@ O script coloca o Terraform local no `PATH` da sessão e carrega `PROXMOX_VE_END
 | `/storage/local-lvm` | `Datastore.Audit`, `Datastore.AllocateSpace` | Ler o storage e alocar espaço |
 | `/sdn/zones/localnetwork/vmbr0` | `SDN.Use` | Usar a bridge existente no clone |
 
-**Validação** — o provider 0.123.1 leu o Proxmox 9.1.1 e o template `9000` em um plano isolado de leitura. A API respondeu com TLS validado para versão, configuração do template, storage e permissões. As leituras de configuração das VMs `100` e `9001` retornaram HTTP 403. O VMID `9002` estava livre. A criação e a configuração da VM ficam para o código do aluno.
+**Validação** — o provider 0.123.1 leu o Proxmox 9.1.1 e o template `9000` em um plano isolado de leitura. A API respondeu com TLS validado para versão, configuração do template, storage e permissões. As leituras de configuração das VMs `100` e `9001` retornaram HTTP 403. O VMID `9002` estava livre. Esse teste preliminar verificou a leitura da API antes da prática do aluno.
 
 **Revogação** — no console ou com uma conta administrativa independente, remova as ACLs dos quatro escopos para o token e execute `pveum user token remove terraform-lab@pve token-lab`. Na sessão local, execute `unset PROXMOX_VE_API_TOKEN PROXMOX_VE_ENDPOINT` e apague a cópia privada do token revogado. Após confirmar acesso administrativo pelo console, foi removida somente a entrada SSH temporária em `/root/.ssh/authorized_keys2`. O teste seguinte confirmou a recusa da chave para root e o acesso do Terraform pela API. O fluxo de clonagem do template usa a API e não depende do SSH root.
 
 - [Provider bpg/proxmox 0.123.1](https://github.com/bpg/terraform-provider-proxmox/blob/v0.123.1/docs/index.md)
 - [Permissões e tokens no Proxmox](https://github.com/proxmox/pve-docs/blob/master/pveum.adoc)
 - [Certificados no Proxmox](https://github.com/proxmox/pve-docs/blob/master/certificate-management.adoc)
+
+## Aula 02 — Terraform básico no Proxmox
+
+O laboratório em [terraform/labs/02-basic](terraform/labs/02-basic) modela uma única VM Debian como clone completo de um template existente. O Terraform 1.17.3 usa o provider `bpg/proxmox` 0.123.1 pela API com TLS, sem SSH administrativo. O módulo declara CPU, memória e VMID por variáveis, mantém o storage e o template como referências do exercício e expõe nome, VMID e endereços IPv4 como outputs. O template 9000 e o destino 9002 são os IDs didáticos da prática. Confira nó, storage, VMID livre e escopo da ACL no seu laboratório antes de planejar.
+
+```mermaid
+flowchart LR
+    TF["Terraform local"] -->|"API HTTPS + token"| PVE["Proxmox VE"]
+    PVE -->|"clone completo"| VM["VM Debian da aula"]
+    BASE["Template Debian 13"] --> VM
+    VM -->|"nome, VMID e IPs"| OUT["Outputs e state local"]
+```
+
+### Reprodução supervisionada
+
+1. Na raiz, carregue `. ./scripts/terraform-env.sh`. Em `terraform/labs/02-basic`, substitua `pve-exemplo` em `main.tf` pelo nome do seu nó. Copie `terraform.tfvars.example` para `terraform.tfvars` somente se ainda não houver um arquivo local. Ajuste os valores e use `terraform init -lockfile=readonly` se o provider ainda não estiver instalado.
+2. Execute `terraform fmt -check` e `terraform validate`. Em seguida, rode `terraform plan -out=vm.tfplan` e confirme uma única criação, sem alterações ou destruições de VMs existentes.
+3. Depois da aprovação do plano, o aluno pode usar `terraform apply vm.tfplan`. Um novo `terraform plan` com as mesmas entradas deve indicar ausência de mudanças. Após ajustar CPU e memória, gere outro plano, revise o alvo e confirme no Debian com `nproc` e `free -h`. Consulte os outputs com `terraform output -json`.
+4. Para encerrar o exercício, revise `terraform plan -destroy -out=destroy.tfplan` e confirme que só a VM da aula será removida antes de aplicar esse plano. Confira `terraform state list` e gere um novo plano para confirmar que o módulo propõe novamente uma criação. Se um redimensionamento falhar, restaure os valores anteriores e revise um plano novo antes de aplicar a reversão.
+
+### Evidências, troubleshooting e segurança
+
+- **Confirmado pelo aluno:** criação da VM 9002 a partir do template 9000, idempotência, redimensionamento para 4 vCPUs e 2048 MiB, `nproc` com 4 e `free -h` com 1,9 GiB. Variáveis locais e outputs em JSON foram usados. O aluno destruiu a VM 9002 de forma controlada, confirmou o state vazio e obteve um plano novo com uma única criação.
+- **Validado localmente no encerramento:** `terraform fmt -check` e `terraform validate -json` passaram com o provider já instalado. O lockfile permaneceu intacto. Nenhum plano, provisionamento ou acesso remoto foi executado nesta revisão.
+- **`Saved plan is stale`:** o state mudou depois que o plano foi salvo. Gere e revise outro plano para a mesma operação antes de reaplicar. O state é o registro que associa a configuração ao recurso, e sua edição manual não resolve a divergência.
+- **Permissões:** ao reproduzir ajustes de CPU e RAM, confirme `VM.Config.CPU` e `VM.Config.Memory` no VMID do exercício, além das permissões de clonagem e leitura. A revisão local não inspecionou as ACLs atuais.
+- Mantenha o TLS ativo e use o token dedicado. Guarde `terraform.tfvars`, credenciais, state, backups e planos fora do Git. Use a extensão `.tfplan` nos planos salvos. A saída JSON pode conter dados do ambiente. Compartilhe exemplos sanitizados e versione `.terraform.lock.hcl`.
+
+- [Validação do Terraform](https://developer.hashicorp.com/terraform/cli/commands/validate)
+- [Planos do Terraform](https://developer.hashicorp.com/terraform/cli/commands/plan)
+- [Dados sensíveis no Terraform](https://developer.hashicorp.com/terraform/language/manage-sensitive-data)
